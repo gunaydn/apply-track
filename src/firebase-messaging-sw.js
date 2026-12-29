@@ -26,7 +26,7 @@ self.addEventListener('push', (event) => {
   const notificationOptions = {
     body: notification.body || 'You have a follow-up reminder.',
     icon: '/assets/icons/icon-192x192.png',
-    badge: '/assets/icons/icon-72x72.png',
+    badge: '/assets/icons/badge-72x72.png',
     data: {
       url: data.url || '/',
     },
