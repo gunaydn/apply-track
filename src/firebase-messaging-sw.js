@@ -1,3 +1,42 @@
+// Single owner of push display.
+// This worker combines Angular ngsw and Firebase Messaging. Both libraries add
+// their own 'push' listener and both call showNotification() when the FCM
+// payload contains a `notification` block; on top of that the app showed its
+// own notification. That produced three notifications per push.
+// This listener is registered BEFORE ngsw / Firebase are loaded, shows the
+// notification exactly once and stops the remaining push listeners.
+// Note: because of this, page-level Firebase onMessage() / Angular SwPush
+// push streams do not receive messages (neither is used by the app).
+self.addEventListener('push', (event) => {
+  event.stopImmediatePropagation();
+
+  let payload = {};
+
+  try {
+    payload = event.data ? event.data.json() : {};
+  } catch (e) {
+    payload = {};
+  }
+
+  const notification = payload.notification || {};
+  const data = payload.data || {};
+
+  const notificationTitle = notification.title || 'ApplyTrack Reminder';
+
+  const notificationOptions = {
+    body: notification.body || 'You have a follow-up reminder.',
+    icon: '/assets/icons/icon-192x192.png',
+    badge: '/assets/icons/icon-72x72.png',
+    data: {
+      url: data.url || '/',
+    },
+  };
+
+  event.waitUntil(
+    self.registration.showNotification(notificationTitle, notificationOptions)
+  );
+});
+
 // Prefer Angular's ngsw when available (production PWA build).
 // In development, ngsw-worker.js is absent and this catch keeps FCM working alone.
 try {
@@ -30,23 +69,9 @@ firebase.initializeApp({
   appId: '1:135106228034:web:c3eefa6b65f5f9345222db',
 });
 
-const messaging = firebase.messaging();
+firebase.messaging();
 
-messaging.onBackgroundMessage((payload) => {
-  const notificationTitle =
-    payload.notification?.title || 'ApplyTrack Reminder';
-
-  const notificationOptions = {
-    body: payload.notification?.body || 'You have a follow-up reminder.',
-    icon: '/assets/icons/icon-192x192.png',
-    badge: '/assets/icons/icon-72x72.png',
-    data: {
-      url: payload.data?.url || '/',
-    },
-  };
-
-  self.registration.showNotification(notificationTitle, notificationOptions);
-});
+// Background display is handled by the 'push' listener at the top of this file.
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();

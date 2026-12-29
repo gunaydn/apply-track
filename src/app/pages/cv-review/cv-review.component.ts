@@ -1,5 +1,7 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
+import { Subscription, of } from 'rxjs';
+import { catchError, map, switchMap } from 'rxjs/operators';
 import {
   Resume,
   ResumeAnalysis,
@@ -12,7 +14,7 @@ import { environment } from 'src/environments/environment';
   selector: 'app-cv-review',
   templateUrl: './cv-review.component.html',
 })
-export class CvReviewComponent implements OnInit {
+export class CvReviewComponent implements OnInit, OnDestroy {
   selectedFile: File | null = null;
   currentResume: Resume | null = null;
   analysis: ResumeAnalysis | null = null;
@@ -26,6 +28,9 @@ export class CvReviewComponent implements OnInit {
   uploadError = '';
   loadError = '';
   analysisError = '';
+
+  private resumeSubscription?: Subscription;
+  private reviewLoadId = 0;
 
   constructor(
     private readonly resumeService: ResumeService,
@@ -41,7 +46,17 @@ export class CvReviewComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.loadCurrentResume();
+    this.loadReviewState();
+
+    this.resumeSubscription = this.resumeService.resumeChanged$.subscribe(
+      () => {
+        this.loadReviewState();
+      }
+    );
+  }
+
+  ngOnDestroy(): void {
+    this.resumeSubscription?.unsubscribe();
   }
 
   setMobileView(view: 'cv' | 'review'): void {
@@ -49,23 +64,32 @@ export class CvReviewComponent implements OnInit {
   }
 
   startReview(): void {
-    if (!this.currentResume || this.isAnalyzing) {
+    if (!this.currentResume || this.isAnalyzing || this.analysis) {
       return;
     }
 
+    const loadId = this.reviewLoadId;
+
     this.analysisError = '';
-    this.analysis = null;
     this.isAnalyzing = true;
     this.showReviewWorkspace = true;
     this.mobileView = 'review';
 
     this.resumeService.analyzeCurrentResume().subscribe({
       next: (response) => {
+        if (loadId !== this.reviewLoadId) {
+          return;
+        }
+
         this.analysis = response.analysis;
         this.isAnalyzing = false;
         this.mobileView = 'review';
       },
       error: (error: HttpErrorResponse) => {
+        if (loadId !== this.reviewLoadId) {
+          return;
+        }
+
         this.isAnalyzing = false;
         this.analysisError = this.extractErrorMessage(
           error,
@@ -75,21 +99,54 @@ export class CvReviewComponent implements OnInit {
     });
   }
 
-  loadCurrentResume(): void {
+  loadReviewState(): void {
+    this.reviewLoadId += 1;
+    const loadId = this.reviewLoadId;
+
     this.isLoadingResume = true;
     this.loadError = '';
+    this.analysisError = '';
+    this.isAnalyzing = false;
+    this.showReviewWorkspace = false;
 
-    this.resumeService.getCurrentResume().subscribe({
-      next: (resume) => {
-        this.currentResume = resume;
-        this.isLoadingResume = false;
-      },
-      error: () => {
-        this.currentResume = null;
-        this.isLoadingResume = false;
-        this.loadError = 'Your CV could not be loaded.';
-      },
-    });
+    this.resumeService
+      .getCurrentResume()
+      .pipe(
+        switchMap((resume) => {
+          if (!resume) {
+            return of({ resume: null, analysis: null });
+          }
+
+          return this.resumeService.getCurrentAnalysis().pipe(
+            map((analysis) => ({ resume, analysis })),
+            catchError(() => of({ resume, analysis: null }))
+          );
+        })
+      )
+      .subscribe({
+        next: ({ resume, analysis }) => {
+          if (loadId !== this.reviewLoadId) {
+            return;
+          }
+
+          this.currentResume = resume;
+          this.analysis = analysis;
+          this.showReviewWorkspace = Boolean(resume && analysis);
+          this.mobileView = 'review';
+          this.isLoadingResume = false;
+        },
+        error: () => {
+          if (loadId !== this.reviewLoadId) {
+            return;
+          }
+
+          this.currentResume = null;
+          this.analysis = null;
+          this.showReviewWorkspace = false;
+          this.isLoadingResume = false;
+          this.loadError = 'Your CV could not be loaded.';
+        },
+      });
   }
 
   onResumeFileSelected(file: File | null): void {
@@ -114,6 +171,7 @@ export class CvReviewComponent implements OnInit {
         this.isUploading = false;
         this.analysis = null;
         this.analysisError = '';
+        this.showReviewWorkspace = false;
 
         this.toastr.success('CV uploaded successfully.');
       },

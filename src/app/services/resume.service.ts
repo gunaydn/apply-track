@@ -97,6 +97,12 @@ export class ResumeService {
     );
   }
 
+  getCurrentAnalysis(): Observable<ResumeAnalysis | null> {
+    return this.http
+      .get<ResumeAnalysis | null>(`${this.apiUrl}/current/analysis`)
+      .pipe(map((analysis) => analysis ?? null));
+  }
+
   getResumeFileBlob(): Observable<Blob> {
     return this.http.get(`${this.apiUrl}/current/file`, {
       responseType: 'blob',

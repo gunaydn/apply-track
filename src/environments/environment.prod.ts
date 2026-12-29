@@ -1,7 +1,7 @@
 export const environment = {
   production: true,
-  apiUrl: 'https://api-production-0b1da.up.railway.app',
-  fileBaseUrl: 'https://api-production-0b1da.up.railway.app',
+  apiUrl: 'https://api.applytrack.dev',
+  fileBaseUrl: 'https://api.applytrack.dev',
   firebase: {
     apiKey: 'AIzaSyBZWCvbuVhhbWp9zKkhGBub68fuBkCs0g4',
     authDomain: 'apply-track-21510.firebaseapp.com',

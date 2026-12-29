@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ElementRef, HostListener, ViewChild } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 
@@ -10,12 +10,23 @@ import { AuthService } from 'src/app/services/auth.service';
   styleUrls: ['./login.component.scss'],
 })
 export class LoginComponent {
+  @ViewChild('forgotEmailInput') forgotEmailInput?: ElementRef<HTMLInputElement>;
+
   isLoading = false;
   errorMessage = '';
+
+  isForgotPasswordOpen = false;
+  isForgotPasswordLoading = false;
+  isForgotPasswordSuccess = false;
+  forgotPasswordError = '';
 
   loginForm = this.fb.group({
     email: ['', [Validators.required, Validators.email]],
     password: ['', Validators.required],
+  });
+
+  forgotPasswordForm = this.fb.group({
+    email: ['', [Validators.required, Validators.email]],
   });
 
   constructor(
@@ -76,5 +87,63 @@ export class LoginComponent {
           this.errorMessage = 'Login failed. Please try again.';
         },
       });
+  }
+
+  openForgotPassword(): void {
+    this.isForgotPasswordOpen = true;
+    this.isForgotPasswordLoading = false;
+    this.isForgotPasswordSuccess = false;
+    this.forgotPasswordError = '';
+    this.forgotPasswordForm.reset({
+      email: this.loginForm.get('email')?.value || '',
+    });
+
+    setTimeout(() => this.forgotEmailInput?.nativeElement.focus());
+  }
+
+  closeForgotPassword(): void {
+    if (this.isForgotPasswordLoading) {
+      return;
+    }
+
+    this.isForgotPasswordOpen = false;
+    this.isForgotPasswordSuccess = false;
+    this.forgotPasswordError = '';
+    this.forgotPasswordForm.reset();
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.isForgotPasswordOpen) {
+      this.closeForgotPassword();
+    }
+  }
+
+  onForgotPasswordSubmit(): void {
+    if (this.isForgotPasswordLoading || this.isForgotPasswordSuccess) {
+      return;
+    }
+
+    if (this.forgotPasswordForm.invalid) {
+      this.forgotPasswordForm.markAllAsTouched();
+      return;
+    }
+
+    this.isForgotPasswordLoading = true;
+    this.forgotPasswordError = '';
+
+    const email = this.forgotPasswordForm.getRawValue().email!.trim().toLowerCase();
+
+    this.authService.forgotPassword(email).subscribe({
+      next: () => {
+        this.isForgotPasswordLoading = false;
+        this.isForgotPasswordSuccess = true;
+      },
+      error: () => {
+        this.isForgotPasswordLoading = false;
+        this.forgotPasswordError =
+          'Something went wrong. Please try again.';
+      },
+    });
   }
 }

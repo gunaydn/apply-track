@@ -6,6 +6,7 @@ import { ApplicationFormComponent } from './pages/application-form/application-f
 import { ApplicationDetailComponent } from './pages/application-detail/application-detail.component';
 import { AuthGuard } from './guards/auth.guard';
 import { CvReviewComponent } from './pages/cv-review/cv-review.component';
+import { NotFoundComponent } from './pages/not-found/not-found.component';
 
 const routes: Routes = [
   {
@@ -43,7 +44,12 @@ const routes: Routes = [
     loadChildren: () =>
       import('./pages/auth/auth.module').then((m) => m.AuthModule),
   },
-  { path: '**', redirectTo: '' },
+  {
+    path: '**',
+    component: NotFoundComponent,
+    canActivate: [AuthGuard],
+    data: { hideNavbar: true },
+  },
 ];
 
 @NgModule({

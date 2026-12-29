@@ -63,7 +63,13 @@ export class AppComponent implements OnInit {
       .subscribe((event) => {
         const navigationEnd = event as NavigationEnd;
 
+        let route = this.router.routerState.root;
+        while (route.firstChild) {
+          route = route.firstChild;
+        }
+
         this.hideNavbar =
+          route.snapshot.data['hideNavbar'] === true ||
           navigationEnd.urlAfterRedirects.startsWith('/auth') ||
           !this.authService.isLoggedIn();
 
@@ -277,13 +283,39 @@ export class AppComponent implements OnInit {
       return;
     }
 
+    this.resumeUploadError = '';
+
+    // Open the tab in the same user-gesture stack. Mobile Safari/Chrome
+    // block window.open() after the async blob request completes.
+    const previewWindow = window.open('', '_blank');
+
+    if (!previewWindow) {
+      this.resumeUploadError = 'CV could not be opened.';
+      return;
+    }
+
+    previewWindow.opener = null;
+
     this.resumeService.getResumeFileBlob().subscribe({
       next: (blob) => {
         this.revokeResumePreviewUrl();
-        this.resumePreviewObjectUrl = URL.createObjectURL(blob);
-        window.open(this.resumePreviewObjectUrl, '_blank', 'noopener,noreferrer');
+
+        const pdfBlob =
+          blob.type === 'application/pdf'
+            ? blob
+            : new Blob([blob], { type: 'application/pdf' });
+
+        this.resumePreviewObjectUrl = URL.createObjectURL(pdfBlob);
+
+        if (previewWindow.closed) {
+          this.resumeUploadError = 'CV could not be opened.';
+          return;
+        }
+
+        previewWindow.location.replace(this.resumePreviewObjectUrl);
       },
       error: () => {
+        previewWindow.close();
         this.resumeUploadError = 'CV could not be opened.';
       },
     });
@@ -303,7 +335,6 @@ export class AppComponent implements OnInit {
     this.isResumeDeleting = false;
     this.showResumeUploadArea = false;
     this.setBodyScrollLocked(false);
-    this.revokeResumePreviewUrl();
     this.restoreFocusToUploadButton();
   }
 

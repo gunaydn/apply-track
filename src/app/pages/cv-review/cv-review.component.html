@@ -58,7 +58,11 @@
   <!-- CV EXISTS / READY TO REVIEW -->
   <div
     *ngIf="
-      !isLoadingResume && !loadError && currentResume && !showReviewWorkspace
+      !isLoadingResume &&
+      !loadError &&
+      currentResume &&
+      !analysis &&
+      !showReviewWorkspace
     "
     class="flex min-h-[60vh] items-center justify-center"
   >
