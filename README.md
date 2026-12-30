@@ -1,244 +1,99 @@
 # ApplyTrack
 
-**ApplyTrack** is a modern job application tracking platform designed to help users organize their applications, monitor progress, and improve their CV with AI-powered feedback.
+ApplyTrack is a full-stack web application that helps job seekers organize their applications, track progress, and improve their resumes through AI-powered feedback.
 
-🌐 **Live Demo:** https://www.applytrack.dev
+**Live application:** [www.applytrack.dev](https://www.applytrack.dev)
 
 ## Features
 
-* 📊 **Application Dashboard**
-
-  * Track total applications
-  * Monitor interviews, offers, rejections, and saved jobs
-  * View application status distribution and success rates
-
-* 💼 **Job Application Management**
-
-  * Create, edit, and delete job applications
-  * Track company, position, location, application date, and status
-  * Search and filter applications by status
-  * Add notes, job links, and follow-up dates
-
-* 📱 **Responsive Design**
-
-  * Fully responsive desktop and mobile interface
-  * Mobile-friendly application cards and navigation
-  * Progressive Web App support
-
-* 📄 **CV Management**
-
-  * Upload and manage a PDF resume
-  * View the uploaded CV directly inside the application
-  * Single-resume workflow for a simple user experience
-
-* 🤖 **AI-Powered CV Review**
-
-  * Analyze resumes using OpenAI
-  * Receive an overall CV score
-  * Identify strengths and improvement areas
-  * Get actionable suggestions
-  * Cached analysis prevents unnecessary repeated AI requests
-
-* 🔐 **Authentication**
-
-  * User registration and login
-  * JWT-based authentication
-  * User-specific application and resume data
+- Manage job applications, statuses, notes, and follow-up dates.
+- Track application statistics and progress through a dashboard.
+- Search and filter applications by company, position, location, and status.
+- Upload, preview, and manage PDF resumes.
+- Receive AI-powered resume feedback, scores, and improvement suggestions.
+- Access a responsive interface with Progressive Web App support.
+- Secure user accounts with JWT-based authentication.
 
 ## Tech Stack
 
-### Frontend
-
-* Angular
-* TypeScript
-* Tailwind CSS
-* RxJS
-* PDF.js
-* PWA / Service Worker
-
-### Backend
-
-* NestJS
-* TypeScript
-* MongoDB
-* Mongoose
-* JWT Authentication
-* Multer
-* PDF parsing
-
-### AI
-
-* OpenAI API
-* AI-powered resume analysis
-
-### Deployment
-
-* **Frontend:** AWS Amplify
-* **Backend:** Railway
-* **Database:** MongoDB Atlas
-
-## Application Flow
-
-```text
-User
- ├── Register / Login
- ├── Dashboard
- │    ├── Application Statistics
- │    ├── Status Overview
- │    └── Latest Activity
- │
- ├── Applications
- │    ├── Add Application
- │    ├── Edit Application
- │    ├── Delete Application
- │    └── Search / Filter
- │
- └── CV Review
-      ├── Upload Resume
-      ├── View Resume
-      ├── Run AI Review
-      └── View Score & Suggestions
-```
-
-## Application Statuses
-
-Applications can currently be tracked with the following statuses:
-
-* `Saved`
-* `Applied`
-* `Interview`
-* `Offer`
-* `Rejected`
-
-## CV Review
-
-ApplyTrack includes an AI-assisted CV review system focused on improving the overall quality of a resume rather than matching it against a specific job posting.
-
-The review can provide:
-
-* Overall CV score
-* Key strengths
-* Detected issues
-* Severity levels
-* Section-specific feedback
-* Actionable improvement suggestions
-
-Resume analysis results are cached based on the uploaded CV content, helping reduce unnecessary AI requests when the same resume is reviewed again.
+| Layer | Technologies |
+| --- | --- |
+| Frontend | Angular, TypeScript, Tailwind CSS, RxJS, PDF.js |
+| Backend | NestJS, Node.js, TypeScript, REST API, Mongoose |
+| Database | MongoDB |
+| AI Integration | OpenAI API |
+| Infrastructure | Contabo VPS, Docker, Coolify, Cloudflare |
+| Backup | Restic, Cloudflare R2 |
 
 ## Architecture
 
 ```text
 Angular Frontend
-       │
-       │ REST API
-       ▼
+      |
+      | REST API
+      v
 NestJS Backend
-       │
-       ├── MongoDB Atlas
-       │
-       ├── Resume Storage
-       │
-       └── OpenAI API
+      |
+      +-- MongoDB (Docker)
+      +-- Persistent PDF storage
+      +-- OpenAI API
 ```
 
-## Local Development
+The frontend and backend are maintained separately. This repository contains the Angular frontend.
+
+## AI-Powered Resume Review
+
+The resume review feature uses the OpenAI API to generate structured feedback, including an overall score, strengths, detected issues, and actionable suggestions.
+
+Analysis results are cached based on resume content to reduce duplicate requests and unnecessary API usage.
+
+## Deployment
+
+ApplyTrack is deployed on a Contabo VPS using Coolify and Docker. The application was migrated from separate cloud hosting services to a self-managed infrastructure, including MongoDB and persistent file storage.
+
+The deployment uses Cloudflare for DNS and Restic with Cloudflare R2 for PDF backups.
+
+## Getting Started
 
 ### Prerequisites
 
-Make sure you have installed:
+- Node.js compatible with the Angular version used in this repository
+- npm
 
-* Node.js
-* npm
-* MongoDB or access to MongoDB Atlas
-
-### Clone the Repository
+### Installation
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/gunaydn/apply-track.git
 cd apply-track
+npm ci
+npm start
 ```
 
-### Install Dependencies
+The frontend runs at `http://localhost:4200`.
 
-Install frontend and backend dependencies from their respective directories.
+To connect to a local backend, configure the appropriate API and file-storage URLs in `src/environments/environment.ts`. Backend-dependent features require a running API, and push notifications require Firebase configuration.
+
+### Production Build
 
 ```bash
-npm install
+npm run build
 ```
 
-### Environment Variables
-
-The backend requires environment variables similar to:
-
-```env
-PORT=3000
-MONGO_URI=your_mongodb_connection_string
-
-JWT_SECRET=your_jwt_secret
-JWT_EXPIRES_IN=7d
-
-OPENAI_API_KEY=your_openai_api_key
-
-FRONTEND_URL=http://localhost:4200
-```
-
-Never commit production secrets or `.env` files to the repository.
-
-### Run the Application
-
-Start the backend:
+### Tests
 
 ```bash
-npm run start:dev
+npm test
 ```
 
-Start the Angular frontend:
+## Roadmap
 
-```bash
-ng serve
-```
+- Browser extension for saving job listings directly to ApplyTrack.
+- Job description and resume matching.
+- Improved application analytics.
+- Additional reporting and export options.
 
-The frontend will normally be available at:
+## Author
 
-```text
-http://localhost:4200
-```
+Developed by [Kaan Cem Günaydın](https://github.com/gunaydn).
 
-## Production
-
-The production version of ApplyTrack is available at:
-
-### 🚀 [www.applytrack.dev](https://www.applytrack.dev)
-
-## Future Improvements
-
-Some possible future additions include:
-
-* AI-assisted application insights
-* Job description and CV matching
-* Advanced application analytics
-* Follow-up reminders
-* Interview tracking
-* Email notifications
-* Improved AI resume recommendations
-* Mobile application support
-* Exportable application reports
-
-## Project Purpose
-
-ApplyTrack was built as a full-stack project to combine practical job-search management with modern web technologies and AI capabilities.
-
-The project demonstrates experience with:
-
-* Frontend architecture with Angular
-* REST API development with NestJS
-* MongoDB data modeling
-* Authentication and authorization
-* Responsive UI development
-* File upload and PDF processing
-* AI API integration
-* Cloud deployment
-
-## License
-
-This project is currently intended for personal and portfolio use.
+[LinkedIn](https://www.linkedin.com/in/kaangunaydn/) · [Live Demo](https://www.applytrack.dev)
